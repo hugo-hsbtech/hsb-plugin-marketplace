@@ -849,6 +849,17 @@ is set may step 1 run.
      LLM cost); spec agents will then ground their code checks in graph queries.
      If absent, record `preflight.graphify = "absent"` and proceed normally —
      graphify is never a blocker, analysis just falls back to reading files.
+   - **claude-red (REQUIRED ONLY when red-team is enabled).** When the pinned
+     `run.json.redteam` is true (the plan header was `**Red-team:** on`, or any task
+     carries `redteam: true`), the red-team stage runs and its skills must be present:
+     confirm `~/.claude/skills/claude-red/` exists with at least the in-scope
+     categories (`web`, `api`, `auth`, `crypto`, `supply-chain`, `cicd`). If the stage
+     is enabled and they are missing, **STOP** exactly as for superpowers and tell the
+     user how to fix it: clone `https://github.com/SnailSploit/Claude-Red` and run
+     `./install.sh` (or `./install.sh --category web api auth crypto supply-chain cicd`),
+     then re-run `/cadence:ship <plan>`. Record `preflight.claudeRed = "ok"`. **When
+     red-team is off (the default), SKIP this check entirely** — claude-red is not a
+     requirement and no existing run gains a new dependency.
 2. **`gh` authenticated as the correct user.** Run `gh auth status`. Confirm it
    reports `Logged in to github.com` and capture the account login. If it errors, is
    logged out, or is the *wrong* account for this repo, STOP (`gh auth login` /
