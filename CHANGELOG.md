@@ -9,6 +9,14 @@ Releases of the plugins in this marketplace. Versions are **per plugin** and tag
 
 ## Unreleased
 
+_Nothing yet._
+
+---
+
+# cadence
+
+## 3.14.0 — 2026-12-09
+
 ### cadence — opt-in red-team security stage (MINOR)
 
 Adds an **off-by-default** red-team security stage that integrates the
