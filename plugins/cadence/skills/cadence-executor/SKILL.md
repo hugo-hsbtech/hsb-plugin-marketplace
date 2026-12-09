@@ -791,6 +791,7 @@ not something assigned when the task was defined:
 | **implement** — `complexity: low` | TDD build of a small, well-understood change — **always its own agent**, never fused | **`sonnet`, effort `low`** |
 | **implement** — `complexity: trivial` | absorbed by the fused spec agent; spawned separately only when a fused run was interrupted | **`sonnet`, effort `low`** |
 | **monitor / fix / cleanup** | read PR state, reply, small fixes, worktree teardown — light | **`sonnet`**, effort `low` |
+| **redteam** (only when `run.redteam`) | static security audit of ONE task's open PR diff; posts one COMMENT review (see references/redteam-agent.md) | **`opus`, effort `high`** (`modelPolicy.redteam`) |
 
 Rules:
 - **Any analysis/planning/specifying done via a subagent runs on `opus`, high
@@ -1053,6 +1054,7 @@ any `waiting-for-merge`). Then, of the active tasks, act ONLY on the **idle** on
 | `open` **with a snapshot delta** | **monitor agent** — Monitor pass on the settled PR (**sonnet/low**) |
 | `open`, no delta, but **readiness or auto-merge may now pass** (draft whose blocker just merged, approval recorded and guards satisfiable, a base that advanced) | **monitor agent** (**sonnet/low**) — the readiness / auto-merge / base-sync re-check is work even when the PR itself didn't change |
 | `open`, no delta, with an **open decision due for a reminder** | **monitor agent** (**sonnet/low**) — one reminder, then back to quiet |
+| `open` with `run.redteam` true, PR **ready** (not draft) on the integration base, and `tasks/<id>.json.redteamedSha` ≠ PR head | **redteam agent** (**opus/high**, `modelPolicy.redteam`) — one static security audit of this task's diff, posts one COMMENT review, writes `redteamedSha`; **never changes status**, never the same tick as this task's monitor. See references/redteam-agent.md |
 | `open` with **no delta** and nothing above | **nothing — quiet, skip** (record the quiet tick) |
 | `merged` | **cleanup agent** (**sonnet/low**) — recovery only: the normal path is the monitor agent doing cleanup in the tick that detects the merge; spawn this only if a cleanup was interrupted (and only when `agentInFlight = false`) |
 | `specifying` / `implementing` / `fixing` | **nothing — agent already in flight, SKIP** |
