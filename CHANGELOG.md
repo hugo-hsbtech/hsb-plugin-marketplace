@@ -9,7 +9,31 @@ Releases of the plugins in this marketplace. Versions are **per plugin** and tag
 
 ## Unreleased
 
-_Nothing yet._
+### cadence — opt-in red-team security stage (MINOR)
+
+Adds an **off-by-default** red-team security stage that integrates the
+[`claude-red`](https://github.com/SnailSploit/Claude-Red) offensive-security skills.
+When enabled, a per-task agent statically audits each task's own PR diff for
+introduced, attacker-reachable vulnerabilities and routes findings into the existing
+review-and-fix loop.
+
+- **Planner.** New `**Red-team:** on|off` cycle-plan header (default off) and a
+  per-task `redteam: true|false` override in the per-task brief.
+- **Executor.** New per-task `redteam` agent playbook
+  (`references/redteam-agent.md`): static diff audit, skill-selection-by-surface, one
+  `COMMENT`-type review (same-identity constraint forbids `APPROVE`/`REQUEST_CHANGES`),
+  re-audit-once. Preflight conditionally requires `claude-red` only when the stage is
+  on. New dispatch rule and `modelPolicy.redteam` (opus/high). New state fields
+  `run.redteam` and `tasks/<id>.redteamedSha`.
+- **Auto-merge guard.** An unresolved `high`/`critical` red-team finding blocks the
+  task's auto-merge until fixed-and-resolved or dismissed-with-reason; `medium`/`low`
+  are advisory.
+- **Report.** Six `redteam.*` event kinds and a `## Security` section (rendered only
+  when the stage ran), with an explicit "static audit, not a pen-test" caveat.
+- **Docs.** README gains a Red-team security stage section and a requirements row.
+
+Backward-compatible: existing plans and `.cadence/` runs are unaffected; with the stage
+off nothing changes and no new dependency is checked.
 
 ---
 
