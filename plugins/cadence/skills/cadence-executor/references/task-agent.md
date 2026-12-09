@@ -827,6 +827,17 @@ the task's own worktree; writes its own `tasks/<id>.json`. For this task's PR `<
       the join retires and you re-target to integration). **This is not a freeze** —
       the PR is ready, your dependents already build on your branch, and only the
       button waits.
+   9. **no unresolved high/critical red-team finding** (only when `run.json.redteam`) —
+      the red-team agent posts its findings as threads on your PR (one COMMENT review;
+      see references/redteam-agent.md). A `high` or `critical` thread blocks the merge
+      until you **either** fix it (patch, reply with the proof, resolve the thread —
+      JUDGE BEFORE YOU ACT, NO SILENT FIXES, same as any review comment) **or**, when
+      you judge it a false positive, **dismiss it with a reason**: post a reply that
+      states why it is not exploitable in this code (the input is already validated at
+      `<file:line>`, the sink is unreachable, etc.) and resolve the thread on that
+      stated basis. `medium`/`low` red-team findings are advisory and never block, but
+      answer them on the merits like any other comment. Never resolve a red-team thread
+      silently; a dismissal with no reason is not a resolution.
 
    > **Staleness test (guard 3) — "no considerable change since approval."** Compare
    > `headRefOid` with the `approvedSha` from your ledger. The approval survives only

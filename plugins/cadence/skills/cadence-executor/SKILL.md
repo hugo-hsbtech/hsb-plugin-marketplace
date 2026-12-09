@@ -1635,6 +1635,7 @@ what version is installed now (see Pin the policy). Record the choice when they 
 | 7 | **Cleanly mergeable** | `mergeable ≠ MERGEABLE`, or `mergeStateStatus` ∈ `DIRTY/BLOCKED/BEHIND/UNSTABLE` |
 | 8 | **It's a task PR** | the base is `main` (i.e. the plan PR) — never auto-merged, no exceptions |
 | 9 | **The base is a landable base** | the base is another task's branch whose PR is still open (merging would inject this PR's commits into a parent PR nobody reviewed them in), or a **join branch** (infrastructure — retire it first by re-targeting to integration) |
+| 10 | **No unresolved high/critical red-team finding** (only when `run.redteam`) | the red-team review left any `high` or `critical` thread unresolved — each must be either fixed-and-resolved or dismissed-with-reason as a false positive (see task-agent.md); `medium`/`low` are advisory and never block |
 
 **Guard 3 — "no considerable change since approval."** Record `approvedSha` (the
 review's `commit.oid`) when the approval is first observed. At merge time the head is
