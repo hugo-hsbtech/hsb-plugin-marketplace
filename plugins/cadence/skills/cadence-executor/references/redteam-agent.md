@@ -118,9 +118,22 @@ input.
 ## 6. Re-audit exactly as needed, then die
 
 Write `redteamedSha` = the head SHA you audited. You run **once per material in-scope
-head**. The orchestrator re-dispatches you (logging `redteam.reaudit`) only when a later
-head adds **in-scope logic** — reuse task-agent.md's base-sync-vs-logic staleness
-classifier: a head that differs only by a base-sync merge, or by the task agent's own
-finding-fix / doc / formatting commits, is **not** a re-audit trigger. You never loop on
-your own findings' fixes. Do your one observation, post, write `redteamedSha`, log, and
-return — a red-team agent never waits inside a tick.
+head**. The orchestrator re-dispatches you (logging `redteam.reaudit`) only when the
+`redteamedSha`..head diff adds **material in-scope change**. A later head is **not** a
+re-audit trigger when it differs only by one of these — which the orchestrator classifies
+before dispatch:
+
+- a **base-sync merge** (the base merged in, plus conflict resolutions taking the base's
+  version) — the same base-sync class the auto-merge staleness test (task-agent.md
+  guard 3) already recognises; or
+- a **doc / comment / formatting-only** commit — the `trivial` class; or
+- a **finding-fix** — a commit **confined to the lines or paths an existing red-team
+  thread already cited.** This case is red-team-specific and is **not** covered by the
+  guard-3 classifier, which treats every logic change as material: a security fix *is* a
+  logic change, so without this explicit carve-out it would re-trigger the audit. The
+  rule is the carve-out, not a lean on guard 3.
+
+You never loop on your own findings' fixes. A head that touches in-scope source **outside**
+the lines your threads cited is new surface and a legitimate re-audit. Do your one
+observation, post, write `redteamedSha`, log, and return — a red-team agent never waits
+inside a tick.
