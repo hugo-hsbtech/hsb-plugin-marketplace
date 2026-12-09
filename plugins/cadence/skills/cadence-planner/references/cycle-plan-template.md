@@ -13,6 +13,12 @@
 **Requirements:** <I> inventoried · <A> assigned · <D> deferred · **0 unaccounted**
 <!-- Ledger MUST balance: A + D == I, and 0 unaccounted. Every source requirement is
      in exactly one task's "Requirements covered" or in §6 "Scope boundary". -->
+**Red-team:** <on | off>
+<!-- off by default. on = the executor runs its red-team security stage on each task's
+     PR (static offensive-security audit via claude-red → findings as a COMMENT review →
+     Cadence's fixer loop). A single task may override the cycle default in its brief with
+     `redteam: true` or `redteam: false`. `on` makes claude-red a preflight requirement;
+     see cadence-executor §0 and references/redteam-agent.md. -->
 
 
 ---
