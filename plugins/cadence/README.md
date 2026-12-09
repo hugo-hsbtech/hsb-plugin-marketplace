@@ -41,6 +41,7 @@ still describes the code (see [Approval-authorized auto-merge](#approval-authori
 - [Anatomy of a Cadence PR](#anatomy-of-a-cadence-pr)
 - [Models & complexity](#models--complexity)
 - [Reviews: judge before you act](#reviews-judge-before-you-act)
+- [Red-team security stage](#red-team-security-stage-opt-in) — opt-in, off by default
 - [State model](#state-model)
 - [Safety invariants](#safety-invariants)
 - [Tracker integration](#tracker-integration)
@@ -102,6 +103,7 @@ single task is dispatched:
 | **`gh` CLI, authenticated** | Required | All PR creation, replies, and thread resolution go through `gh` | The run stops at preflight (`gh auth login`) |
 | **Tracker MCP server** (Linear/Jira/…) | Required *only for linked runs* | Status mirroring needs write access | The run stops at preflight for linked plans; unlinked plans don't need it |
 | **`graphifyy`** | Optional | Local tree-sitter code knowledge graph — spec/planner analysis queries it (`graphify query/path/explain`) instead of exploring files, at zero LLM cost | Nothing breaks — analysis falls back to reading files. Install: `uv tool install graphifyy` |
+| **[`claude-red`](https://github.com/SnailSploit/Claude-Red)** | Required *only when the [red-team stage](#red-team-security-stage-opt-in) is on* | The red-team agent loads its app-vulnerability skills (`web`, `api`, `auth`, `crypto`, `supply-chain`, `cicd`) to audit each task's PR diff | When the stage is enabled and the skills are missing, the run **stops at preflight** with install instructions. When the stage is off (the default), it is never checked |
 
 ---
 
@@ -976,6 +978,52 @@ summary comment (what was fixed, what was declined and why), and parks the remai
 findings for the human — the PR goes quiet and the adaptive backoff takes over. The cap
 is per reviewer (humans and other reviewers are unaffected) and never blocks fixing
 genuinely broken code — red CI, conflicts, and real bugs are always fixed.
+
+---
+
+## Red-team security stage (opt-in)
+
+**Off by default.** When you turn it on, Cadence adds one more per-task agent that
+runs a **static security audit of each task's own PR diff** and routes what it finds
+into the same review-and-fix loop every other comment goes through. It never runs your
+code, never touches a third-party system, and never pushes to the branch — it audits
+the code the cycle is building and posts findings.
+
+**Turning it on.** The planner records the choice in the cycle-plan header:
+
+```
+**Red-team:** on        # whole cycle (default is off)
+```
+
+and any single task can override the cycle default in its per-task brief
+(`redteam: true` / `redteam: false`). When the stage is on for a run, the executor's
+preflight gate additionally requires the [`claude-red`](https://github.com/SnailSploit/Claude-Red)
+skills to be installed (see [Requirements](#requirements)); when it is off, nothing
+changes and no new dependency is checked.
+
+**What it does, per task.** Once a task's PR is open and ready (not draft) on the
+integration base, a red-team agent — **Opus, high effort** — reads the diff with
+`gh pr diff`, matches each surface to the relevant `claude-red` skill (SQL → injection,
+outbound fetch → SSRF, a new endpoint → broken-auth / mass-assignment, tokens →
+JWT/OAuth, deserialization, templating → SSTI, file paths / object ids → traversal /
+IDOR, crypto, CI/CD config, dependency manifests → supply-chain), and traces each
+untrusted input to its sink to decide whether an attacker-reachable weakness is
+*introduced by this diff*. It posts **exactly one `COMMENT`-type review** — because
+Cadence and the PR share one GitHub identity, it structurally cannot `APPROVE` or
+`REQUEST_CHANGES` its own PR — with each finding as an inline thread carrying severity,
+vuln class, the attack path, a remediation, and the diff line it cites. It runs once
+per task head and re-audits only when later commits add in-scope logic.
+
+**How findings gate the merge.** A `high` or `critical` finding blocks the task's
+auto-merge until its thread is either **fixed and resolved** (the task agent judges it,
+patches, replies with proof, resolves the thread — same discipline as any review
+comment) or **dismissed with a reason** (a reply explaining why it is a false positive,
+then resolving on that stated basis). `medium` and `low` findings are advisory and
+never block. Nothing is ever resolved silently.
+
+**What it is not.** This is a static diff audit, not a penetration test. The cycle
+report's **Security** section says so in as many words, so a clean run is never read as
+a security guarantee.
 
 ---
 

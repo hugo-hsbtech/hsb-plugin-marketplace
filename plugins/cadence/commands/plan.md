@@ -25,6 +25,12 @@ Resolve the input source before planning:
 - **Looks like a file path** (contains `/` or ends in `.md`) → read that plan doc.
 - **Otherwise** → treat as a free-text / markdown task list and parse it.
 
+**Red-team opt-in (off by default).** If the input asks for a red-team / offensive-security
+pass (a `--redteam` flag, or wording like "red-team this cycle" / "run security review"),
+set the plan's metadata header to `**Red-team:** on`; otherwise `off`. The planner stays
+plan-only — it only records the flag; the **executor** runs the stage. A single task that
+should opt in or out against the cycle default carries `redteam: true|false` in its brief.
+
 ## What to do
 
 Run the full `cadence-planner` skill workflow on the resolved tasks:
@@ -39,7 +45,8 @@ Run the full `cadence-planner` skill workflow on the resolved tasks:
 5. Emit the cycle plan using the skill's `references/cycle-plan-template.md`, writing
    to `docs/plans/proposed/<YYYYMMDD-HHMM>-<slug-of-proposed>-<task-id>.md` when a
    repo plans dir exists (`<task-id>` = source Linear/Jira key, or `cycle` for
-   free-text). Record slug + task-id + timestamp in the plan's metadata header.
+   free-text). Record slug + task-id + timestamp + the `**Red-team:**` flag in the
+   plan's metadata header.
 
 Then STOP at the plan and present the wave schedule + handoff instructions. Be
 conservative: when two tasks might conflict, serialize them.

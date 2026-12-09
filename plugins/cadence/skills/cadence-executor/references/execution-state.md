@@ -104,6 +104,8 @@ must never be committed onto a feature branch).
   "//approvalMergePolicy": "'auto' (default) = a task PR with an INTACT human approval is merged by its own agent once every guard passes (Approval-authorized auto-merge). 'off' = the human always clicks merge. The plan PR → main is NEVER auto-merged under either setting.",
   "mergeAuthorization": null,
   "//mergeAuthorization": "A SEPARATE, broader grant, independent of approvalMergePolicy. null = none. Set ONLY on an explicit user instruction, e.g. { scope: 'wave:1' | 'task:T3' | 'cycle', grantedBy: 'user', at: '<iso>', note: '<verbatim instruction>' }. Merge only within scope, only when green + not draft. Never covers the plan PR.",
+  "redteam": false,
+  "//redteam": "Red-team security stage toggle for this run (default false), pinned at run open from the plan's `**Red-team:** on|off` header. true = the executor runs a static offensive-security audit (via claude-red) on each task's ready PR and routes findings to the fixer loop; a task may override via its roster `redteam` marker. false = the stage never runs and claude-red is not a requirement. Like approvalMergePolicy this is a PINNED promise — a mid-run plugin upgrade never turns it on under a live run.",
   "attention": [
     { "kind": "decision", "taskId": "T2", "prNumber": 1207, "id": "D1",
       "question": "Purge or archive expired invites?",
@@ -124,11 +126,13 @@ must never be committed onto a feature branch).
     "medium":  { "model": "sonnet" },
     "low":     { "model": "sonnet", "effort": "low" },
     "trivial": { "model": "sonnet", "effort": "low" },
-    "monitor": { "model": "sonnet", "effort": "low" }
+    "monitor": { "model": "sonnet", "effort": "low" },
+    "redteam": { "model": "opus",   "effort": "high" }
   },
+  "//modelPolicy.redteam": "Only consulted when run.redteam (or a task's redteam marker) is true; the red-team agent is adversarial static analysis, always opus/high.",
   "roster": [
     { "id": "T1", "title": "Add reply-correlation matcher", "deps": [], "complexity": "medium",
-      "lastStatus": "open", "agentInFlight": false, "agentKind": null, "agentStartedAt": null },
+      "lastStatus": "open", "agentInFlight": false, "agentKind": null, "agentStartedAt": null, "redteam": null },
     { "id": "T2", "title": "Wire matcher into inbound pipeline", "deps": ["T1"], "complexity": "high",
       "lastStatus": "implementing", "agentInFlight": true, "agentKind": "implement",
       "agentStartedAt": "2026-06-23T12:40:00Z", "model": "opus" }
@@ -138,16 +142,20 @@ must never be committed onto a feature branch).
 
 `complexity` is `null` until the task's **Spec phase** writes it; the orchestrator
 then uses it to pick the Implement agent's model. `agentKind` ∈
-`spec | implement | monitor | fix | cleanup`.
+`spec | implement | monitor | fix | cleanup | redteam`.
 
 - `roster[].lastStatus` — orchestrator's cached copy of each task's status (from the
   agent's return summary), used for wave gating. Truth lives in `tasks/<id>.json`.
 - `roster[].agentInFlight` — true while that task's agent is running (build/fix/
   cleanup, usually in the background). **The orchestrator skips any task with
   `agentInFlight: true`** — it spawns nothing and doesn't touch the PR (Idle-gating).
-- `roster[].agentKind` — `spec | implement | monitor | fix | cleanup`, what the
+- `roster[].agentKind` — `spec | implement | monitor | fix | cleanup | redteam`, what the
   in-flight agent is doing (selects its model: spec → opus/high, implement → by
-  `complexity`, monitor/cleanup → cheap).
+  `complexity`, monitor/cleanup → cheap, redteam → `modelPolicy.redteam` opus/high).
+- `roster[].redteam` — per-task override of the run-level `redteam` flag: `true` forces
+  the red-team stage on for this task, `false` opts it out, `null` inherits the run
+  default. Copied from the plan's per-task `redteam` brief marker at run open. Ignored
+  entirely when both this and the run-level flag resolve to false.
 - `roster[].agentStartedAt` — when it was spawned; if it exceeds the stale-lease
   window (~30m) with no completion, treat the agent as dead and recover.
 - `roster[].complexity` — `high | medium | low | trivial`, **written by the task's Spec
@@ -212,6 +220,8 @@ then uses it to pick the Implement agent's model. `agentKind` ∈
   "filesChanged": 4,
   "scopeCheck": { "at": "2026-06-23T13:22:00Z", "verdict": "clean", "foreignPaths": [] },
   "lastCheckedAt": "2026-06-23T12:25:00Z",
+  "redteamedSha": null,
+  "//redteamedSha": "Red-team stage marker: the PR head SHA the red-team agent last audited (null/absent = never audited). Dispatch runs the audit once per material in-scope head and re-audits only when a later head adds in-scope logic — never on finding-fix commits or base-sync churn. Present only on red-team-enabled tasks.",
   "pendingDecisions": [
     { "id": "D1", "question": "Purge or archive expired invites?",
       "options": ["A — archive (soft)", "B — purge (hard delete)"],
@@ -266,6 +276,11 @@ then uses it to pick the Implement agent's model. `agentKind` ∈
   human/CI → this is the ONLY status a Monitor pass runs on. `open` covers both draft
   and ready — the draft flag is `isDraft`, re-evaluated by the readiness checklist on
   every tick, never by asking the user.
+  - **Red-team stage** (only when the task's red-team flag resolves true): a
+    `redteam`-kind agent runs *only* on a task already at `open` — it reviews the open
+    PR, sets `agentInFlight: true` with `agentKind: "redteam"` while running, writes
+    `redteamedSha`, and **never changes `status`**. It is idle-gated like every other
+    kind and never runs in the same tick as a monitor pass on the same PR.
 - `fixing` — a fix agent is **in flight** pushing review/CI/conflict fixes; returns to
   `open`. Skip while in flight.
 - `merged` — the task PR was merged **into its base** (integration, its blocker's

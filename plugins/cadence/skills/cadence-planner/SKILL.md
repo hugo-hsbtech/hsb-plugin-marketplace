@@ -299,6 +299,12 @@ Record the same `slug`, `task-id` (source key), and generated timestamp in the
 plan's metadata header (see the template) so the executor reads them from content,
 not by parsing the filename.
 
+**Red-team flag.** The header also carries `**Red-team:** on | off` (default `off`).
+Set it `on` only when the plan request asked for a red-team / offensive-security pass;
+otherwise `off`. The planner is plan-only — it records the flag, it does not run the
+stage. A task may override the cycle default in its brief with `redteam: true|false`
+(see the per-task brief fields); omit to inherit.
+
 **READ `references/cycle-plan-template.md` IN FULL BEFORE WRITING A SINGLE LINE OF THE
 PLAN.** Not "consult" — read it, then follow its section order and its per-section
 shapes exactly. The summary at the bottom of this file is an index, not a substitute:
@@ -390,6 +396,9 @@ PER-TASK BRIEF  FIELDS, never a prose paragraph:
                   Goal/done · Requirements covered (R-id checklist + anchors) ·
                   Creates · Edits · Reads/depends · Shared surfaces · Blocks · Notes
                 (hard-won detail goes in Notes, IN ADDITION to the fields)
+REDTEAM         (optional) `redteam: true|false` — overrides the cycle's `**Red-team:**`
+                default for THIS task alone; omit to inherit. `false` opts a task out of
+                an `on` cycle; `true` opts a task into an `off` cycle.
 NOT DOING       scope boundary — excluded/deferred requirements + reason each
 LEDGER          N inventoried · N assigned · N deferred · 0 unaccounted
 CONFLICTS       serialized pairs + why

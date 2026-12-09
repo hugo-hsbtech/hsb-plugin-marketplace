@@ -90,6 +90,7 @@ event the moment it happens, not at the end:
 | `guard.blocked` | an auto-merge guard held the merge back (which guard, why) | merge health |
 | `automerge` | the agent merged under an approval (`authorizedBy`, `approvedSha`→`mergedSha`, `headDelta`) | outcome |
 | `merged` | the PR merged (by whom) | outcome |
+| `redteam.spawn` / `redteam.scope` / `redteam.finding` / `redteam.posted` / `redteam.clean` / `redteam.reaudit` | the red-team stage's lifecycle on a task PR (only when `run.redteam`): audit started (head SHA) · surfaces + skills loaded · one finding (`severity`, `class`, `file`, `line`) · the COMMENT review submitted (counts by severity) · a clean pass · a re-audit on a later head | **Security** |
 | `incident` | **Cadence got something wrong** (`kind`: `brief.false-premise` \| `orchestrator.false-gotcha` \| `orchestrator.lost-dispatch` \| `agent.exhausted` \| `topology.skew` \| `topology.stale` \| `preflight.stale` \| `task.collision` \| `orchestrator.error` \| `external.merge` \| `scope.widened` \| …), what caught it, what was done | **what went wrong** |
 | `stall` | the flow audit records a 3-tick stall (reason) | **what went wrong** |
 | `flow.converted` | a `waiting-for-merge` was converted (how) | flow health |
@@ -231,6 +232,22 @@ in the way. No spin — if half the tasks stalled, that's the sentence.>
 **Nothing went wrong** is a valid finding — but only write it if the event logs really
 are clean, and say which checks you ran to conclude that.
 
+## Security
+
+> Rendered **only when `run.redteam` was on** — omit this section entirely otherwise.
+> Built from the `redteam.*` events; every finding anchors to its PR thread URL and the
+> `file:line` it cited (unlogged → `not captured`, never estimated).
+
+| Task · PR | Audited head | Findings (C/H/M/L) | High/critical resolution | Review |
+|---|---|---|---|---|
+| <T-id> · #<n> | <sha> | <c>/<h>/<m>/<l> | <fixed-and-resolved \| dismissed-as-false-positive \| **unresolved — blocked merge**> | <review URL> |
+
+- **Clean passes:** <tasks whose `redteam.clean` fired — audited, no findings>.
+- **Re-audits:** <tasks re-audited on a later in-scope head, old→new sha>.
+- **What this did NOT cover:** the red-team stage is a static audit of each task's own
+  diff; it is not a penetration test and runs no code. Say so plainly so the reader does
+  not read a clean section as a security guarantee.
+
 ## What went well
 
 - **<what worked>** — <why it mattered>. Evidence: <link/ts>.
@@ -256,7 +273,7 @@ are clean, and say which checks you ran to conclude that.
 
 | | |
 |---|---|
-| Agent spawns | spec <n> · implement <n> · monitor <n> · fix <n> · cleanup <n> · other <n> |
+| Agent spawns | spec <n> · implement <n> · monitor <n> · fix <n> · cleanup <n> · redteam <n> · other <n> |
 | By model | opus <n> · sonnet <n> · escalations <n> |
 | Ticks | <n> total · <n> quiet · longest backoff <n>s |
 | Fused fast paths | <n> `trivial` tasks finished in their spec invocation (spawns saved) |

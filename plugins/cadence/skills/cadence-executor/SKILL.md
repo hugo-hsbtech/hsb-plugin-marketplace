@@ -791,6 +791,7 @@ not something assigned when the task was defined:
 | **implement** — `complexity: low` | TDD build of a small, well-understood change — **always its own agent**, never fused | **`sonnet`, effort `low`** |
 | **implement** — `complexity: trivial` | absorbed by the fused spec agent; spawned separately only when a fused run was interrupted | **`sonnet`, effort `low`** |
 | **monitor / fix / cleanup** | read PR state, reply, small fixes, worktree teardown — light | **`sonnet`**, effort `low` |
+| **redteam** (only when `run.redteam`) | static security audit of ONE task's open PR diff; posts one COMMENT review (see references/redteam-agent.md) | **`opus`, effort `high`** (`modelPolicy.redteam`) |
 
 Rules:
 - **Any analysis/planning/specifying done via a subagent runs on `opus`, high
@@ -849,6 +850,17 @@ is set may step 1 run.
      LLM cost); spec agents will then ground their code checks in graph queries.
      If absent, record `preflight.graphify = "absent"` and proceed normally —
      graphify is never a blocker, analysis just falls back to reading files.
+   - **claude-red (REQUIRED ONLY when red-team is enabled).** When the pinned
+     `run.json.redteam` is true (the plan header was `**Red-team:** on`, or any task
+     carries `redteam: true`), the red-team stage runs and its skills must be present:
+     confirm `~/.claude/skills/claude-red/` exists with at least the in-scope
+     categories (`web`, `api`, `auth`, `crypto`, `supply-chain`, `cicd`). If the stage
+     is enabled and they are missing, **STOP** exactly as for superpowers and tell the
+     user how to fix it: clone `https://github.com/SnailSploit/Claude-Red` and run
+     `./install.sh` (or `./install.sh --category web api auth crypto supply-chain cicd`),
+     then re-run `/cadence:ship <plan>`. Record `preflight.claudeRed = "ok"`. **When
+     red-team is off (the default), SKIP this check entirely** — claude-red is not a
+     requirement and no existing run gains a new dependency.
 2. **`gh` authenticated as the correct user.** Run `gh auth status`. Confirm it
    reports `Logged in to github.com` and capture the account login. If it errors, is
    logged out, or is the *wrong* account for this repo, STOP (`gh auth login` /
@@ -1042,6 +1054,7 @@ any `waiting-for-merge`). Then, of the active tasks, act ONLY on the **idle** on
 | `open` **with a snapshot delta** | **monitor agent** — Monitor pass on the settled PR (**sonnet/low**) |
 | `open`, no delta, but **readiness or auto-merge may now pass** (draft whose blocker just merged, approval recorded and guards satisfiable, a base that advanced) | **monitor agent** (**sonnet/low**) — the readiness / auto-merge / base-sync re-check is work even when the PR itself didn't change |
 | `open`, no delta, with an **open decision due for a reminder** | **monitor agent** (**sonnet/low**) — one reminder, then back to quiet |
+| the red-team stage **resolves on** for this task (`roster[].redteam` ?? `run.redteam` — the per-task override wins, null/absent inherits the run flag), PR **ready** (not draft) on the integration base, and a later head **adds material in-scope change beyond `redteamedSha`** (first audit: `redteamedSha` absent; re-audit: the `redteamedSha`..head diff touches in-scope source — **not** a base-sync merge, **nor** a doc/formatting commit, **nor** a fix confined to lines an existing red-team thread already cited — the same staleness classifier the agent applies in references/redteam-agent.md §6) | **redteam agent** (**opus/high**, `modelPolicy.redteam`) — one static security audit of this task's diff, posts one COMMENT review, writes `redteamedSha`; **never changes status**, never the same tick as this task's monitor. See references/redteam-agent.md |
 | `open` with **no delta** and nothing above | **nothing — quiet, skip** (record the quiet tick) |
 | `merged` | **cleanup agent** (**sonnet/low**) — recovery only: the normal path is the monitor agent doing cleanup in the tick that detects the merge; spawn this only if a cleanup was interrupted (and only when `agentInFlight = false`) |
 | `specifying` / `implementing` / `fixing` | **nothing — agent already in flight, SKIP** |
@@ -1622,6 +1635,7 @@ what version is installed now (see Pin the policy). Record the choice when they 
 | 7 | **Cleanly mergeable** | `mergeable ≠ MERGEABLE`, or `mergeStateStatus` ∈ `DIRTY/BLOCKED/BEHIND/UNSTABLE` |
 | 8 | **It's a task PR** | the base is `main` (i.e. the plan PR) — never auto-merged, no exceptions |
 | 9 | **The base is a landable base** | the base is another task's branch whose PR is still open (merging would inject this PR's commits into a parent PR nobody reviewed them in), or a **join branch** (infrastructure — retire it first by re-targeting to integration) |
+| 10 | **No unresolved high/critical red-team finding** (only when the red-team stage resolves on for this task — `roster[].redteam` ?? `run.redteam`) | the red-team review left any `high` or `critical` thread unresolved — each must be either fixed-and-resolved or dismissed-with-reason as a false positive (see task-agent.md); `medium`/`low` are advisory and never block |
 
 **Guard 3 — "no considerable change since approval."** Record `approvedSha` (the
 review's `commit.oid`) when the approval is first observed. At merge time the head is
